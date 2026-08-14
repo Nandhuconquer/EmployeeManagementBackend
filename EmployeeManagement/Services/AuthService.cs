@@ -2,6 +2,7 @@
 using EmployeeManagement.DTOs.Auth;
 using EmployeeManagement.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using BCrypt.Net;
 
 namespace EmployeeManagement.Services
 {
@@ -19,13 +20,14 @@ namespace EmployeeManagement.Services
             var user = await _context.Users
                 .Include(x => x.Role)
                 .FirstOrDefaultAsync(x => x.Username == request.Username &&
-                    x.PasswordHash == request.Password &&
                     x.IsActive);
 
             if (user == null)
                 return null;
 
-            // Verify password here (later we'll use BCrypt)
+            // Verify password using BCrypt
+            if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+                return null;
 
             return _jwtService.GenerateToken(user);
         }
